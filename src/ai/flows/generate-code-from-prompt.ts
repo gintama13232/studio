@@ -32,8 +32,8 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateCodeFromPromptOutputSchema},
   prompt: `You are an expert software developer. Generate code in the specified language that satisfies the prompt. Enclose the code within triple backticks.
 
-Language: {{{language}}}
-Prompt: {{{prompt}}}`, 
+Language: {{language}}
+Prompt: {{prompt}}`, 
 });
 
 const generateCodeFromPromptFlow = ai.defineFlow(
