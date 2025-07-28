@@ -88,12 +88,12 @@ export function MainInterface() {
       userMessageContent = `Generate ${data.language} code for: ${data.prompt}`;
       handleNewMessage(userMessageContent, "user");
       aiPromise = generateCodeFromPrompt({ prompt: data.prompt, language: data.language })
-        .then(res => ({ content: `Here is the ${data.language} code you requested:\n\`\`\`${data.language}\n${res.code}\n\`\`\`` }));
+        .then(res => ({ content: `Of course! Here is the ${data.language} code you requested:\n\`\`\`${data.language}\n${res.code}\n\`\`\`` }));
     } else if (submissionMode === "debug") {
       userMessageContent = `Debug this code:\n\`\`\`\n${data.code}\n\`\`\`\nError: ${data.error}`;
       handleNewMessage(userMessageContent, "user");
       aiPromise = debugCode({ code: data.code, errorDescription: data.error })
-        .then(res => ({ content: `I've analyzed the code. Here are my suggestions:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
+        .then(res => ({ content: `I've analyzed your code. Here are my findings:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
     }
 
     try {
