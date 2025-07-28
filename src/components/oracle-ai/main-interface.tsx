@@ -7,6 +7,7 @@ import { InputArea } from "./input-area";
 import { useSpeech } from "@/hooks/use-speech";
 import { generateCodeFromPrompt } from "@/ai/flows/generate-code-from-prompt";
 import { debugCode } from "@/ai/flows/debug-code-errors";
+import { chat } from "@/ai/flows/chat";
 
 export type OracleMode = "chat" | "code" | "debug";
 export type Message = {
@@ -18,7 +19,7 @@ export type Message = {
 const initialMessage: Message = {
     id: 'init',
     role: 'assistant',
-    content: "Welcome to Oracle AI. I am your advanced coding assistant. How can I help you today? You can switch modes below or use voice commands like 'switch to code mode'."
+    content: "Welcome! I'm Oracle AI, your advanced, voice-enabled coding partner. How can I help you today? You can switch modes below or use voice commands like 'switch to code mode'."
 };
 
 export function MainInterface() {
@@ -37,22 +38,30 @@ export function MainInterface() {
 
   useEffect(() => {
     if (transcript) {
-      if (mode === 'chat') {
-        setUserInput(transcript); // In chat mode, transcript is direct input
-      } else {
-        // Handle commands
-        if (transcript.toLowerCase().includes("switch to chat")) setMode("chat");
-        else if (transcript.toLowerCase().includes("switch to code")) setMode("code");
-        else if (transcript.toLowerCase().includes("switch to debug")) setMode("debug");
-        else if (transcript.toLowerCase().includes("clear chat")) setMessages([initialMessage]);
-      }
+        if (transcript.toLowerCase().includes("switch to chat")) {
+            setMode("chat");
+            handleNewMessage("Switched to Chat Mode.", "assistant");
+        } else if (transcript.toLowerCase().includes("switch to code")) {
+            setMode("code");
+            handleNewMessage("Switched to Code Mode.", "assistant");
+        } else if (transcript.toLowerCase().includes("switch to debug")) {
+            setMode("debug");
+            handleNewMessage("Switched to Debug Mode.", "assistant");
+        } else if (transcript.toLowerCase().includes("clear chat")) {
+            setMessages([initialMessage]);
+        } else {
+             // Submit transcript as a prompt in chat mode
+             handleSubmit({ prompt: transcript }, 'chat');
+        }
     }
-  }, [transcript, mode]);
+  }, [transcript]);
 
    useEffect(() => {
     const lastMessage = messages[messages.length - 1];
     if (lastMessage?.role === 'assistant' && lastMessage.id !== 'init' && lastMessage.id !== 'loading') {
-      speak(lastMessage.content.replace(/```[\s\S]*?```/g, "Code block generated."));
+      // Replace code blocks with a placeholder for smoother speech
+      const textToSpeak = lastMessage.content.replace(/```[\s\S]*?```/g, "I've generated a code block for you.");
+      speak(textToSpeak);
     }
    }, [messages, speak]);
 
@@ -67,12 +76,14 @@ export function MainInterface() {
     setIsLoading(true);
     let userMessageContent = "";
     let aiPromise;
+    
+    // Create history from messages, excluding the initial welcome message.
+    const history = messages.filter(m => m.id !== 'init').map(({ role, content }) => ({ role, content }));
 
     if (submissionMode === "chat") {
       userMessageContent = data.prompt;
       handleNewMessage(userMessageContent, "user");
-      // Placeholder for chat logic
-      aiPromise = Promise.resolve({ content: "Chat functionality is under development. Please use Code or Debug mode." });
+      aiPromise = chat({ prompt: data.prompt, history });
     } else if (submissionMode === "code") {
       userMessageContent = `Generate ${data.language} code for: ${data.prompt}`;
       handleNewMessage(userMessageContent, "user");
@@ -82,7 +93,7 @@ export function MainInterface() {
       userMessageContent = `Debug this code:\n\`\`\`\n${data.code}\n\`\`\`\nError: ${data.error}`;
       handleNewMessage(userMessageContent, "user");
       aiPromise = debugCode({ code: data.code, errorDescription: data.error })
-        .then(res => ({ content: `Here are the debugging suggestions:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
+        .then(res => ({ content: `I've analyzed the code. Here are my suggestions:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
     }
 
     try {
@@ -92,7 +103,7 @@ export function MainInterface() {
         }
     } catch (error) {
         console.error("AI Error:", error);
-        handleNewMessage("Sorry, I encountered an error. Please try again.", "assistant");
+        handleNewMessage("Sorry, I've encountered an error. Could you please try that again?", "assistant");
     } finally {
         setIsLoading(false);
     }

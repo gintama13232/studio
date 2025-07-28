@@ -23,6 +23,7 @@ export const useSpeech = () => {
 
     recognition.onstart = () => {
       setIsListening(true);
+      setTranscript(''); // Clear transcript on new listen
     };
 
     recognition.onend = () => {
@@ -45,6 +46,7 @@ export const useSpeech = () => {
   const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {
       try {
+        setTranscript('');
         recognitionRef.current.start();
       } catch (error) {
         console.error("Could not start recognition:", error);
@@ -66,17 +68,25 @@ export const useSpeech = () => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';
-      utterance.rate = 1;
-      utterance.pitch = 1 + (Math.random() - 0.5) * 0.2; // Add slight pitch variation
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0; 
+
       const voices = window.speechSynthesis.getVoices();
-      // Try to find a good quality voice
-      let selectedVoice = voices.find(voice => voice.name.includes('Google') && voice.lang === 'en-US');
+      // Prioritize high-quality, natural-sounding female voices
+      let selectedVoice = voices.find(voice => voice.name === 'Google US English' && voice.gender === 'female');
       if (!selectedVoice) {
+         selectedVoice = voices.find(voice => voice.name === 'Microsoft Zira - English (United States)');
+      }
+       if (!selectedVoice) {
+         selectedVoice = voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Female'));
+      }
+       if (!selectedVoice) {
          selectedVoice = voices.find(voice => voice.lang === 'en-US' && voice.localService);
       }
        if (!selectedVoice) {
          selectedVoice = voices.find(voice => voice.lang === 'en-US');
       }
+
 
       utterance.voice = selectedVoice || null;
       
