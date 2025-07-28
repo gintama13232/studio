@@ -1,0 +1,119 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Header } from "./header";
+import { ConversationView } from "./conversation-view";
+import { InputArea } from "./input-area";
+import { useSpeech } from "@/hooks/use-speech";
+import { generateCodeFromPrompt } from "@/ai/flows/generate-code-from-prompt";
+import { debugCode } from "@/ai/flows/debug-code-errors";
+
+export type OracleMode = "chat" | "code" | "debug";
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
+
+const initialMessage: Message = {
+    id: 'init',
+    role: 'assistant',
+    content: "Welcome to Oracle AI. I am your advanced coding assistant. How can I help you today? You can switch modes below or use voice commands like 'switch to code mode'."
+};
+
+export function MainInterface() {
+  const [mode, setMode] = useState<OracleMode>("chat");
+  const [messages, setMessages] = useState<Message[]>([initialMessage]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [userInput, setUserInput] = useState("");
+
+  const {
+    isListening,
+    transcript,
+    startListening,
+    stopListening,
+    speak,
+  } = useSpeech();
+
+  useEffect(() => {
+    if (transcript) {
+      if (mode === 'chat') {
+        setUserInput(transcript); // In chat mode, transcript is direct input
+      } else {
+        // Handle commands
+        if (transcript.toLowerCase().includes("switch to chat")) setMode("chat");
+        else if (transcript.toLowerCase().includes("switch to code")) setMode("code");
+        else if (transcript.toLowerCase().includes("switch to debug")) setMode("debug");
+        else if (transcript.toLowerCase().includes("clear chat")) setMessages([initialMessage]);
+      }
+    }
+  }, [transcript, mode]);
+
+   useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === 'assistant' && lastMessage.id !== 'init' && lastMessage.id !== 'loading') {
+      speak(lastMessage.content.replace(/```[\s\S]*?```/g, "Code block generated."));
+    }
+   }, [messages, speak]);
+
+
+  const handleNewMessage = (content: string, role: "user" | "assistant") => {
+    const newMessage = { id: Date.now().toString(), role, content };
+    setMessages((prev) => [...prev, newMessage]);
+    return newMessage;
+  };
+
+  const handleSubmit = async (data: any, submissionMode: OracleMode) => {
+    setIsLoading(true);
+    let userMessageContent = "";
+    let aiPromise;
+
+    if (submissionMode === "chat") {
+      userMessageContent = data.prompt;
+      handleNewMessage(userMessageContent, "user");
+      // Placeholder for chat logic
+      aiPromise = Promise.resolve({ content: "Chat functionality is under development. Please use Code or Debug mode." });
+    } else if (submissionMode === "code") {
+      userMessageContent = `Generate ${data.language} code for: ${data.prompt}`;
+      handleNewMessage(userMessageContent, "user");
+      aiPromise = generateCodeFromPrompt({ prompt: data.prompt, language: data.language })
+        .then(res => ({ content: `Here is the ${data.language} code you requested:\n\`\`\`${data.language}\n${res.code}\n\`\`\`` }));
+    } else if (submissionMode === "debug") {
+      userMessageContent = `Debug this code:\n\`\`\`\n${data.code}\n\`\`\`\nError: ${data.error}`;
+      handleNewMessage(userMessageContent, "user");
+      aiPromise = debugCode({ code: data.code, errorDescription: data.error })
+        .then(res => ({ content: `Here are the debugging suggestions:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
+    }
+
+    try {
+        if (aiPromise) {
+            const aiResponse = await aiPromise;
+            handleNewMessage(aiResponse.content, "assistant");
+        }
+    } catch (error) {
+        console.error("AI Error:", error);
+        handleNewMessage("Sorry, I encountered an error. Please try again.", "assistant");
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col w-full max-w-5xl h-[90vh] max-h-[1000px] holographic-border bg-black/30 backdrop-blur-md rounded-xl shadow-2xl shadow-primary/10">
+      <Header />
+      <ConversationView messages={messages} isLoading={isLoading} />
+      <div className="p-4">
+        <InputArea
+          mode={mode}
+          setMode={setMode}
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+          isListening={isListening}
+          startListening={startListening}
+          stopListening={stopListening}
+          setUserInput={setUserInput}
+        />
+      </div>
+    </div>
+  );
+}
