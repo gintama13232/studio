@@ -3,11 +3,7 @@ import {googleAI} from '@genkit-ai/googleai';
 
 export const ai = genkit({
   plugins: [
-    googleAI({
-      auth: {
-        apiKey: undefined,
-      },
-    }),
+    googleAI(),
   ],
   model: 'googleai/gemini-2.0-flash',
 });

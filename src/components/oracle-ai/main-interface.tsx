@@ -99,10 +99,10 @@ export function MainInterface() {
   };
 
   return (
-    <div className="flex flex-col w-full max-w-5xl h-[90vh] max-h-[1000px] holographic-border bg-black/30 backdrop-blur-md rounded-xl shadow-2xl shadow-primary/10">
+    <div className="flex flex-col w-full max-w-5xl h-full md:h-[90vh] md:max-h-[1000px] holographic-border bg-black/30 backdrop-blur-md md:rounded-xl shadow-2xl shadow-primary/10">
       <Header />
       <ConversationView messages={messages} isLoading={isLoading} />
-      <div className="p-4">
+      <div className="p-2 sm:p-4">
         <InputArea
           mode={mode}
           setMode={setMode}

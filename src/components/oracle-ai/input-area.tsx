@@ -98,7 +98,7 @@ export function InputArea({
           <Form {...codeForm}>
             <form onSubmit={codeForm.handleSubmit(handleFormSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-2">
+                <div className="md:col-span-3">
                   <FormField
                     control={codeForm.control}
                     name="prompt"
@@ -223,7 +223,7 @@ export function InputArea({
   };
   
   return (
-    <div className="w-full p-4 space-y-4 bg-card/50 backdrop-blur-sm rounded-lg border border-primary/20">
+    <div className="w-full p-4 space-y-4 bg-card/50 backdrop-blur-sm md:rounded-lg border border-primary/20">
       <div className="flex items-center justify-between">
         <Tabs value={mode} onValueChange={(value) => setMode(value as OracleMode)} className="w-full">
           <TabsList className="grid w-full grid-cols-3 bg-background/50">
