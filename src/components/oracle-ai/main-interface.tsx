@@ -10,6 +10,7 @@ import { debugCode } from "@/ai/flows/debug-code-errors";
 import { chat } from "@/ai/flows/chat";
 
 export type OracleMode = "chat" | "code" | "debug";
+export type Mood = "auto" | "cheerful" | "witty" | "helpful" | "reversal";
 export type Message = {
   id: string;
   role: "user" | "assistant";
@@ -19,11 +20,12 @@ export type Message = {
 const initialMessage: Message = {
     id: 'init',
     role: 'assistant',
-    content: "Welcome! I'm Oracle AI, your advanced, voice-enabled coding partner. How can I help you today? You can switch modes below or use voice commands like 'switch to code mode'."
+    content: "Namaste! Main NIVA hoon, aapki apni AI sahayak. Main aapke liye kya kar sakti hoon?"
 };
 
 export function MainInterface() {
   const [mode, setMode] = useState<OracleMode>("chat");
+  const [mood, setMood] = useState<Mood>("auto");
   const [messages, setMessages] = useState<Message[]>([initialMessage]);
   const [isLoading, setIsLoading] = useState(false);
   const [userInput, setUserInput] = useState("");
@@ -40,13 +42,13 @@ export function MainInterface() {
     if (transcript) {
         if (transcript.toLowerCase().includes("switch to chat")) {
             setMode("chat");
-            handleNewMessage("Switched to Chat Mode.", "assistant");
+            handleNewMessage("Chat mode pe switch kar diya hai.", "assistant");
         } else if (transcript.toLowerCase().includes("switch to code")) {
             setMode("code");
-            handleNewMessage("Switched to Code Mode.", "assistant");
+            handleNewMessage("Code mode pe switch kar diya hai.", "assistant");
         } else if (transcript.toLowerCase().includes("switch to debug")) {
             setMode("debug");
-            handleNewMessage("Switched to Debug Mode.", "assistant");
+            handleNewMessage("Debug mode pe switch kar diya hai.", "assistant");
         } else if (transcript.toLowerCase().includes("clear chat")) {
             setMessages([initialMessage]);
         } else {
@@ -60,7 +62,7 @@ export function MainInterface() {
     const lastMessage = messages[messages.length - 1];
     if (lastMessage?.role === 'assistant' && lastMessage.id !== 'init' && lastMessage.id !== 'loading') {
       // Replace code blocks with a placeholder for smoother speech
-      const textToSpeak = lastMessage.content.replace(/```[\s\S]*?```/g, "I've generated a code block for you.");
+      const textToSpeak = lastMessage.content.replace(/```[\s\S]*?```/g, "Maine aapke liye ek code block generate kiya hai.");
       speak(textToSpeak);
     }
    }, [messages, speak]);
@@ -83,17 +85,17 @@ export function MainInterface() {
     if (submissionMode === "chat") {
       userMessageContent = data.prompt;
       handleNewMessage(userMessageContent, "user");
-      aiPromise = chat({ prompt: data.prompt, history });
+      aiPromise = chat({ prompt: data.prompt, history, mood });
     } else if (submissionMode === "code") {
       userMessageContent = `Generate ${data.language} code for: ${data.prompt}`;
       handleNewMessage(userMessageContent, "user");
       aiPromise = generateCodeFromPrompt({ prompt: data.prompt, language: data.language })
-        .then(res => ({ content: `Of course! Here is the ${data.language} code you requested:\n\`\`\`${data.language}\n${res.code}\n\`\`\`` }));
+        .then(res => ({ content: `Zaroor! Aapke request ke anusaar, yeh raha ${data.language} code:\n\`\`\`${data.language}\n${res.code}\n\`\`\`` }));
     } else if (submissionMode === "debug") {
       userMessageContent = `Debug this code:\n\`\`\`\n${data.code}\n\`\`\`\nError: ${data.error}`;
       handleNewMessage(userMessageContent, "user");
       aiPromise = debugCode({ code: data.code, errorDescription: data.error })
-        .then(res => ({ content: `I've analyzed your code. Here are my findings:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
+        .then(res => ({ content: `Maine aapke code ko analyze kar liya hai. Yeh रहे mere sujhav:\n\n**Solutions:**\n${res.solutions}\n\n**Explanation:**\n${res.explanation}` }));
     }
 
     try {
@@ -103,7 +105,7 @@ export function MainInterface() {
         }
     } catch (error) {
         console.error("AI Error:", error);
-        handleNewMessage("Sorry, I've encountered an error. Could you please try that again?", "assistant");
+        handleNewMessage("Maaf kijiye, ek samasya aa gayi hai. Kripya thodi der baad koshish karein.", "assistant");
     } finally {
         setIsLoading(false);
     }
@@ -117,6 +119,8 @@ export function MainInterface() {
         <InputArea
           mode={mode}
           setMode={setMode}
+          mood={mood}
+          setMood={setMood}
           onSubmit={handleSubmit}
           isLoading={isLoading}
           isListening={isListening}

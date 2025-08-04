@@ -18,7 +18,7 @@ export const useSpeech = () => {
 
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
-    recognition.lang = 'en-US';
+    recognition.lang = 'en-IN'; // Set to Indian English for better recognition
     recognition.interimResults = false;
 
     recognition.onstart = () => {
@@ -66,34 +66,40 @@ export const useSpeech = () => {
 
   const speak = useCallback((text: string) => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0; 
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'hi-IN'; // Set to Hindi
+        utterance.rate = 0.9;
+        utterance.pitch = 1.2; 
 
-      const voices = window.speechSynthesis.getVoices();
-      // Prioritize high-quality, natural-sounding female voices
-      let selectedVoice = voices.find(voice => voice.name === 'Google US English' && voice.gender === 'female');
-      if (!selectedVoice) {
-         selectedVoice = voices.find(voice => voice.name === 'Microsoft Zira - English (United States)');
-      }
-       if (!selectedVoice) {
-         selectedVoice = voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Female'));
-      }
-       if (!selectedVoice) {
-         selectedVoice = voices.find(voice => voice.lang === 'en-US' && voice.localService);
-      }
-       if (!selectedVoice) {
-         selectedVoice = voices.find(voice => voice.lang === 'en-US');
-      }
+        // Wait for voices to be loaded
+        const loadVoices = () => {
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length === 0) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+                return;
+            }
 
+            // Prioritize high-quality, natural-sounding female Indian voices
+            let selectedVoice = voices.find(voice => voice.name === 'Google हिन्दी' && voice.lang === 'hi-IN');
+            if (!selectedVoice) {
+                selectedVoice = voices.find(voice => voice.name === 'Microsoft Swara - Hindi (India)');
+            }
+            if (!selectedVoice) {
+                selectedVoice = voices.find(voice => voice.lang === 'hi-IN' && voice.name.includes('Female'));
+            }
+            if (!selectedVoice) {
+                selectedVoice = voices.find(voice => voice.lang === 'hi-IN');
+            }
+            
+            utterance.voice = selectedVoice || null;
+            
+            window.speechSynthesis.cancel(); // Cancel any previous speech
+            window.speechSynthesis.speak(utterance);
+        };
 
-      utterance.voice = selectedVoice || null;
-      
-      window.speechSynthesis.cancel(); // Cancel any previous speech
-      window.speechSynthesis.speak(utterance);
+        loadVoices();
     }
-  }, []);
+}, []);
 
   return { isListening, transcript, startListening, stopListening, speak };
 };
